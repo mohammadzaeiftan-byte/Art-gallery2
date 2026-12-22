@@ -204,7 +204,31 @@
       color: var(--ink);
       opacity: 0.85;
     }
-    .welcome-actions { margin-top: 8px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .welcome-actions {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+      width: min(320px, 100%);
+    }
+    .visitor-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(129, 118, 101, 0.35);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--ink);
+      font-family: "Pinar", sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .visitor-input:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(185, 154, 105, 0.18);
+    }
     .enter-btn {
       padding: 13px 30px;
       border: none;
@@ -223,7 +247,27 @@
     }
     .enter-btn:hover { background: #463629; }
     .enter-btn:active { transform: scale(0.98); }
+    .guest-btn {
+      padding: 11px 22px;
+      border: 1px solid rgba(48, 37, 28, 0.25);
+      border-radius: 12px;
+      background: transparent;
+      color: var(--ink);
+      font-family: "Pinar", sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .guest-btn:hover {
+      background: rgba(48, 37, 28, 0.06);
+      border-color: var(--ink);
+    }
     .enter-btn:focus-visible,
+    .guest-btn:focus-visible,
     .hud-btn:focus-visible,
     .detail-close-btn:focus-visible,
     .detail-nav-btn:focus-visible {
@@ -263,7 +307,8 @@
       .welcome-kicker::after { display: none; }
       .welcome-desc { font-size: 12.5px; line-height: 1.65; }
       .welcome-tip { font-size: 11.5px; }
-      .enter-btn { width: min(290px, 84vw); justify-content: center; padding: 12px 20px; }
+      .welcome-actions { width: min(290px, 84vw); margin-inline: auto; }
+      .enter-btn { padding: 12px 20px; }
       .logo-box { height: 30px; }
     }
 
@@ -593,7 +638,16 @@
         </p>
         <p class="welcome-tip">برای دیدن هر اثر، روی تابلو بزنید.</p>
         <div class="welcome-actions">
+          <input
+            type="text"
+            id="visitor-name-input"
+            class="visitor-input"
+            placeholder="نام شما (اختیاری)"
+            maxlength="60"
+            autocomplete="name"
+          />
           <button class="enter-btn" id="enter-btn" type="button">ورود به نمایشگاه</button>
+          <button class="guest-btn" id="guest-btn" type="button">ورود به عنوان مهمان</button>
         </div>
       </div>
     </div>
@@ -1280,6 +1334,8 @@
     let joyPointerId = null;
 
     const enterBtn = document.getElementById('enter-btn');
+    const guestBtn = document.getElementById('guest-btn');
+    const visitorNameInput = document.getElementById('visitor-name-input');
     const openCatalogBtn = document.getElementById('open-catalog-btn');
     const closeCatalogBtn = document.getElementById('close-catalog-btn');
     const detailModal = document.getElementById('detail-modal');
@@ -1454,11 +1510,49 @@
       joyY = dy / maxR;
     }
 
-    enterBtn.addEventListener('click', () => {
+    /* ==================== ثبت بازدیدکننده در گوگل شیت ==================== */
+    const SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwuukF6MNgvqOSP7yTTeGAJnAl0qvNmMIs7uZR86Yx4AVcO_8ZLz2fSsG93goP0JgY/exec';
+    let visitLogged = false;
+
+    function logVisitor(name, entryType) {
+      if (visitLogged || !SHEET_WEBAPP_URL.startsWith('https://')) return;
+      visitLogged = true;
+
+      const payload = {
+        name: name || 'مهمان',
+        entryType: entryType,
+        device: isMobile ? 'موبایل / تبلت' : 'دسکتاپ',
+      };
+
+      fetch(SHEET_WEBAPP_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
+    }
+
+    function enterGallery(isGuest = false) {
+      const rawName = visitorNameInput ? visitorNameInput.value.trim() : '';
+      if (isGuest || !rawName) {
+        logVisitor('مهمان', 'مهمان');
+      } else {
+        logVisitor(rawName, 'با نام');
+      }
+
       welcomeScreen.classList.add('hidden');
       welcomeScreen.setAttribute('aria-hidden', 'true');
       clearInputState();
       canvas.focus({ preventScroll: true });
+    }
+
+    enterBtn.addEventListener('click', () => enterGallery(false));
+    guestBtn.addEventListener('click', () => enterGallery(true));
+    visitorNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        enterGallery(false);
+      }
     });
 
     /* ==================== کشوی فهرست آثار ==================== */
