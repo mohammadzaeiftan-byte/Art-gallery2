@@ -1510,25 +1510,23 @@
       joyY = dy / maxR;
     }
 
-    /* ==================== ثبت بازدیدکننده در گوگل شیت ==================== */
-    const SHEET_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbz43ZWmJluTibKI-ab-Nqu0mXKR3vbsWO-wLg8hfvPRMfjSHXjSLe9X2c-LHpL7QxLleg/exec';
+    /* ==================== ثبت بازدیدکننده در گوگل شیت (از طریق گوگل فرم) ==================== */
+    const FORM_RESPONSE_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSf-zvOC1UPjPJTNRtzqohCxBAu6xCI4IhWIsmjPoYgLmtwQrQ/formResponse';
     let visitLogged = false;
 
     function logVisitor(name, entryType) {
-      if (visitLogged || !SHEET_WEBAPP_URL.startsWith('https://')) return;
+      if (visitLogged) return;
       visitLogged = true;
 
-      const payload = {
-        name: name || 'مهمان',
-        entryType: entryType,
-        device: isMobile ? 'موبایل / تبلت' : 'دسکتاپ',
-      };
+      const formData = new URLSearchParams();
+      formData.append('entry.243056433', name || 'مهمان');
+      formData.append('entry.258805324', entryType);
+      formData.append('entry.719981093', isMobile ? 'موبایل / تبلت' : 'دسکتاپ');
 
-      fetch(SHEET_WEBAPP_URL, {
+      fetch(FORM_RESPONSE_URL, {
         method: 'POST',
         mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload),
+        body: formData,
       }).catch(() => {});
     }
 
